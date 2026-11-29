@@ -12,6 +12,7 @@ its generated API reference.
 | --- | --- |
 | [`d3d11`](https://github.com/go-mswin/d3d11) | [pkg.go.dev](https://pkg.go.dev/github.com/go-mswin/d3d11) |
 | [`screencapture`](https://github.com/go-mswin/screencapture) | [pkg.go.dev](https://pkg.go.dev/github.com/go-mswin/screencapture) |
+| [`sessionwatch`](https://github.com/go-mswin/sessionwatch) | [pkg.go.dev](https://pkg.go.dev/github.com/go-mswin/sessionwatch) |
 | [`webauthn`](https://github.com/go-mswin/webauthn) | [pkg.go.dev](https://pkg.go.dev/github.com/go-mswin/webauthn) |
 | [`win32`](https://github.com/go-mswin/win32) | [pkg.go.dev](https://pkg.go.dev/github.com/go-mswin/win32) |
 | [`winrt`](https://github.com/go-mswin/winrt) | [pkg.go.dev](https://pkg.go.dev/github.com/go-mswin/winrt) |
@@ -20,6 +21,16 @@ its generated API reference.
 kernel needs, with package `dxgi` alongside; COM is reached through syscall, with
 no cgo. It has run only on WARP, the software rasterizer of a Windows CI runner,
 and on no GPU.
+
+`sessionwatch` (v0.1.0) tells a program when the Windows session locks or
+unlocks, or the machine suspends or resumes, or the session ends:
+`Watch(ctx) (<-chan Event, error)` with `Lock`, `Unlock`, `Sleep`, `Resume` and
+`Shutdown`, from a hidden message-only window registered with
+`WTSRegisterSessionNotification` and `RegisterSuspendResumeNotification`, with no
+cgo. Everywhere else `Watch` returns `ErrUnsupported`. Verified on a Windows CI
+runner: the real window and both real subscriptions, with the messages posted by
+the test. **Not verified: the system itself sending them when a real session
+locks or suspends.**
 
 `webauthn` (v0.5.0) asks Windows to authenticate somebody with a security key
 through `webauthn.dll`, with no cgo. Since v0.5.0 it carries the `hmac-secret` and
