@@ -73,6 +73,7 @@ params:
   navbar:
     displayTitle: true
     displayLogo: false
+    width: full
   theme:
     default: system
     displayToggle: true
@@ -80,8 +81,13 @@ params:
     enable: true
     displayCopyright: false
     displayPoweredBy: false
+    width: full
+  # The layout follows the window at every size: "normal" stops at 80rem and
+  # leaves a third of a 1920 px screen empty. The theme still caps the text
+  # column itself (72rem), so lines stay readable.
   page:
-    width: normal
+    width: full
   editURL:
     enable: true
-    base: "https://github.com/go-mswin/edit/main/content/en"
+    # The theme appends the path below content/, language directory included.
+    base: "https://github.com/go-mswin/docs/edit/main/content"

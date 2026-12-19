@@ -1,15 +1,14 @@
 ---
-title: "Overview"
+title: "go-mswin"
+linkTitle: "Overview"
 weight: 10
 ---
-
-# go-mswin {#go-mswin}
 
 The Windows foundation: Win32 bindings and WinRT interop on combase — peer of go-macos/objc — plus DXGI Desktop Duplication and GDI screen capture built on them.
 
 Part of the **Desktop & widgets** family of the
-[pure-Go ecosystem](https://go-desktop.github.io/) — 3 modules,
-all `CGO_ENABLED=0`.
+[pure-Go ecosystem](https://go-desktop.github.io/); every module is
+`CGO_ENABLED=0`.
 
 ## What is here {#what-is-here}
 

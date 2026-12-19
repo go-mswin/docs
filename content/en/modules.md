@@ -3,8 +3,6 @@ title: "Modules"
 weight: 20
 ---
 
-# Modules {#modules}
-
 The modules of **go-mswin** listed here. Each links to its source and to
 its generated API reference.
 
