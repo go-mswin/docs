@@ -50,8 +50,9 @@ locks or suspends.**
 safe defaults, every input validated, in place of the hand-wired
 `golang.org/x/sys/windows/svc` code a program otherwise carries. It is a thin SCM
 layer only (the dispatcher, install with a secure DACL, the event log); process
-supervision stays with the consumer. Off Windows every operation returns
-`ErrUnsupported`.
+supervision stays with the consumer. Off Windows the management calls and the
+event-log handler return `ErrUnsupported`, `IsService()` returns false, and `Run`
+works in console mode.
 
 Install:
 
