@@ -27,8 +27,8 @@ and on no GPU.
 `fido` (v0.1.1) is a raw HID transport for FIDO security keys, in pure Go with no
 cgo: it moves the 64-byte CTAPHID reports to and from a key so that
 [go-authn/fido](https://github.com/go-authn/fido) can speak CTAP over it.
-`fido.Open(ctx)` returns a ready `*authn.Key`; `Devices`, `Transport` and
-`OpenDevice` choose among keys. **It works for an elevated process only:** since
+`fido.Open(ctx)` returns a ready `*authn.Key` for the first key; `Devices` with
+`OpenDevice` chooses among keys. **It works for an elevated process only:** since
 Windows 10 version 1903 a normal process cannot open a FIDO HID device, which
 `Open` reports as `ErrNotElevated` (`Elevated()` tells a program up front).
 Use `webauthn` by default and this package only when you must drive the key
@@ -73,22 +73,28 @@ the service; the default account is the virtual account `NT SERVICE\<Name>`, and
 
 Recovery: restart after 5 s, restart after 30 s, then nothing, with a 24 h reset
 period. `Install` sets the SCM flag that applies the recovery actions to a handler
-that returns an error, not only to a crash. **Microsoft documents that flag as
-taking effect the next time the system is started**, so on a freshly installed
-service a handler that returns an error may not be restarted until Windows has
-been rebooted; a process crash is covered by the recovery actions without it.
+that returns an error or panics (a panic is recovered and reported as exit code
+1), not only to a process death. **Microsoft documents that flag as taking effect
+the next time the system is started**, so on a freshly installed service a
+handler that returns an error or panics may not be restarted until Windows has
+been rebooted; only a process death is covered by the recovery actions without it.
 
-SDDL rules: the default DACL is `D:P(A;;GA;;;BA)(A;;GA;;;SY)`. No option grants
-service-manager rights to a non-administrator: an Allow ACE giving any other SID
+SDDL rules: the default DACL is `D:P(A;;GA;;;BA)(A;;GA;;;SY)`. `ValidateSDDL`
+refuses an Allow ACE that gives any SID other than Administrators and SYSTEM
 `SERVICE_CHANGE_CONFIG`, `SERVICE_STOP`, `DELETE`, `WRITE_DAC` or `WRITE_OWNER`,
-directly, by hex mask or through `GA`/`GW`/`GX`/`FA`/`FW`/`FX`, is refused, as is
-an SDDL that would lock out both Administrators and SYSTEM. Together they must
-keep at least `WRITE_DAC`, `DELETE`, `SERVICE_CHANGE_CONFIG`, `SERVICE_STOP` and
-`SERVICE_QUERY_STATUS`, and a Deny ACE placed before they have gained all of them
-is refused. `Exe` and `Args` containing `%` are refused. Invalid input is refused,
-never corrected.
+directly, by hex mask or through `GA`/`GW`/`GX`/`FA`/`FW`/`FX`, because such a
+right is a path to LocalSystem or removes the service. It does not decide start
+rights: `(A;;RP;;;AU)`, which lets any authenticated user start the service, is
+accepted, and so are `SERVICE_START`, `SERVICE_PAUSE_CONTINUE` and
+`SERVICE_USER_DEFINED_CONTROL` spelled directly (through `GX`/`FX` they are
+refused, as those also carry stop). **Whether to grant them is the caller's
+decision.** An SDDL that would lock out both Administrators and SYSTEM is also
+refused: together they must keep at least `WRITE_DAC`, `DELETE`,
+`SERVICE_CHANGE_CONFIG`, `SERVICE_STOP` and `SERVICE_QUERY_STATUS`, and a Deny
+ACE placed before they have gained all of them is refused. `Exe` and `Args`
+containing `%` are refused. Invalid input is refused, never corrected.
 
-**Not verified on a real Windows: nothing in this module has yet run on one.** The
+**Not verified on a real Windows: nothing that changes the system has run.** The
 Windows CI lane runs only read-only tests (`Status` of a missing service,
 `IsWindowsService`, SDDL samples, the service adapter) and never creates, starts
 or deletes a service. Unproven: `CreateService` with a virtual account and a NULL
