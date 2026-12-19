@@ -46,17 +46,18 @@ runner: the real window and both real subscriptions, with the messages posted by
 the test. **Not verified: the system itself sending them when a real session
 locks or suspends.**
 
-`svc` (v0.1.0) writes and manages Windows services: one `Run`, one `Install`,
+`svc` (v0.2.0) writes and manages Windows services: one `Run`, one `Install`,
 safe defaults, every input validated, in place of the hand-wired
 `golang.org/x/sys/windows/svc` code a program otherwise carries. It is a thin SCM
 layer only (the dispatcher, install with a secure DACL, the event log); process
-supervision stays with the consumer. Off Windows every operation returns
-`ErrUnsupported`.
+supervision stays with the consumer. Off Windows the management calls and the
+event-log handler return `ErrUnsupported`, `IsService()` returns false, and `Run`
+works in console mode.
 
 Install:
 
 ```
-go get github.com/go-mswin/svc@v0.1.0
+go get github.com/go-mswin/svc@v0.2.0
 ```
 
 Run: `svc.Run(name, handler)` runs under the Service Control Manager, and in
@@ -67,7 +68,10 @@ always told exit code 0, so recovery never restarts a service the operator
 stopped. An error or panic with no stop requested is reported as service-specific
 exit code 1. `Install(Config)`, `Uninstall`, `Start`, `Stop` and `Status` manage
 the service; the default account is the virtual account `NT SERVICE\<Name>`, and
-`LocalSystem` only when named explicitly.
+`LocalSystem` only when named explicitly. `IsService()` tells whether the process
+runs under the Service Control Manager. The error `Run` returns for a handler
+panic carries its stack, so logging that error also logs source paths unless the
+program is built with `-trimpath`.
 
 Recovery: restart after 5 s, restart after 30 s, then nothing, with a 24 h reset
 period. `Install` sets the SCM flag that applies the recovery actions to a handler
@@ -76,6 +80,15 @@ that returns an error or panics (a panic is recovered and reported as exit code
 the next time the system is started**, so on a freshly installed service a
 handler that returns an error or panics may not be restarted until Windows has
 been rebooted; only a process death is covered by the recovery actions without it.
+`Recovery{CrashOnly: true}` leaves the flag unset: a handler error or a recovered
+panic then never restarts the service, only a process death does.
+
+Event source and stop: `Install` adopts an event source that already exists under
+the same name when its registry values are the ones it would write, and refuses any
+other. **`Uninstall` removes the source by name, an adopted one included**, so do
+not give two products one source name. `Stop` and `Uninstall` wait for a service
+that is already stopping, and return `ErrTimeout` if it does not stop in time;
+`Uninstall` never deletes a service that has not stopped.
 
 SDDL rules: the default DACL is `D:P(A;;GA;;;BA)(A;;GA;;;SY)`. `ValidateSDDL`
 refuses an Allow ACE that gives any SID other than Administrators and SYSTEM
@@ -92,11 +105,13 @@ refused: together they must keep at least `WRITE_DAC`, `DELETE`,
 ACE placed before they have gained all of them is refused. `Exe` and `Args`
 containing `%` are refused. Invalid input is refused, never corrected.
 
-**Not verified on a real Windows: nothing that changes the system has run.** The
-Windows CI lane runs only read-only tests (`Status` of a missing service,
-`IsWindowsService`, SDDL samples, the service adapter) and never creates, starts
-or deletes a service. Unproven: `CreateService` with a virtual account and a NULL
-password, that a handler that errors or panics is restarted, `SetServiceObjectSecurity`,
+**Not verified on a real Windows: no service has been created, started or
+deleted.** The Windows CI lane runs read-only tests (`Status` of a missing service,
+`IsWindowsService`, SDDL samples, the service adapter) and one that writes and
+deletes a scratch registry key under HKCU; it never touches the real EventLog key.
+Unproven: `CreateService` with a virtual account and a NULL password, that a handler
+that errors or panics is restarted, creating or adopting an event source on the real
+EventLog key, the wait on a stopping service, `SetServiceObjectSecurity`,
 `ChangeServiceConfig2` for required privileges, and the event-log handler against a
 real event log. Treat v0.x as unproven until a Windows run is recorded in its README.
 
