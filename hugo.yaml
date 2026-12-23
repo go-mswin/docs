@@ -82,11 +82,8 @@ params:
     displayCopyright: false
     displayPoweredBy: false
     width: full
-  # The layout follows the window at every size: "normal" stops at 80rem and
-  # leaves a third of a 1920 px screen empty. The theme still caps the text
-  # column itself (72rem), so lines stay readable.
-  page:
-    width: full
+  # params.page.width stays unset: the theme's fluid default (hextra v0.26.0)
+  # uses the whole window at every size, with no cap on the text column.
   editURL:
     enable: true
     # The theme appends the path below content/, language directory included.
