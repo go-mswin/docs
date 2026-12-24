@@ -82,7 +82,7 @@ params:
     displayCopyright: false
     displayPoweredBy: false
     width: full
-  # params.page.width stays unset: the theme's fluid default (hextra v0.26.0)
+  # params.page.width stays unset: the theme's fluid default (hextra v0.27.0)
   # uses the whole window at every size, with no cap on the text column.
   editURL:
     enable: true
